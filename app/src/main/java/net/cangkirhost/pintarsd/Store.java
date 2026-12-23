@@ -13,6 +13,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Calendar;
+
 /** Semua pengaturan & status kunci disimpan di SharedPreferences. */
 public final class Store {
     private Store() {}
@@ -25,12 +27,33 @@ public final class Store {
     public static int grade(Context c) { return p(c).getInt("grade", 1); }
     public static int sets(Context c) { return p(c).getInt("sets", 1); }
     public static int minCorrect(Context c) { return p(c).getInt("minCorrect", 7); }
-    public static int minutes(Context c) { return p(c).getInt("minutes", 60); }
+    /** Lama waktu bebas (menit) di pagi–sore dan di malam hari. */
+    public static int minutesDay(Context c) { return p(c).getInt("minutesDay", 45); }
+    public static int minutesNight(Context c) { return p(c).getInt("minutesNight", 20); }
+    /** Jam malam, dalam menit sejak pukul 00.00. */
+    public static int nightStart(Context c) { return p(c).getInt("nightStart", 18 * 60); }
+    public static int nightEnd(Context c) { return p(c).getInt("nightEnd", 6 * 60); }
+
+    public static boolean isNight(Context c) {
+        Calendar n = Calendar.getInstance();
+        return inRange(n.get(Calendar.HOUR_OF_DAY) * 60 + n.get(Calendar.MINUTE), nightStart(c), nightEnd(c));
+    }
+
+    /** Rentang boleh melewati tengah malam; mulai = selesai berarti tidak ada jam malam. */
+    static boolean inRange(int now, int start, int end) {
+        return start <= end ? now >= start && now < end : now >= start || now < end;
+    }
+
+    /** Lama waktu bebas yang berlaku saat ini. */
+    public static int minutes(Context c) { return isNight(c) ? minutesNight(c) : minutesDay(c); }
     public static String pin(Context c) { return p(c).getString("pin", ""); }
 
-    public static void saveSettings(Context c, int grade, int sets, int minCorrect, int minutes) {
+    public static void saveSettings(Context c, int grade, int sets, int minCorrect,
+                                    int minutesDay, int minutesNight, int nightStart, int nightEnd) {
         p(c).edit().putInt("grade", grade).putInt("sets", sets)
-                .putInt("minCorrect", minCorrect).putInt("minutes", minutes).apply();
+                .putInt("minCorrect", minCorrect)
+                .putInt("minutesDay", minutesDay).putInt("minutesNight", minutesNight)
+                .putInt("nightStart", nightStart).putInt("nightEnd", nightEnd).apply();
     }
 
     public static void setPin(Context c, String pin) { p(c).edit().putString("pin", pin).apply(); }

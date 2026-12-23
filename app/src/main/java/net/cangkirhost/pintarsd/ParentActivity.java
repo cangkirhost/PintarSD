@@ -1,8 +1,10 @@
 package net.cangkirhost.pintarsd;
 
 import android.app.Activity;
+import android.app.TimePickerDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
@@ -17,10 +19,12 @@ import android.speech.tts.TextToSpeech;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -30,8 +34,13 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** Menu orang tua (dilindungi PIN): atur misi, izin, buka/kunci tablet, lihat riwayat. */
 public class ParentActivity extends Activity {
@@ -43,7 +52,10 @@ public class ParentActivity extends Activity {
     private boolean toSystem = false;
     private TextView statusText;
 
-    private EditText fGrade, fSets, fMin, fMinutes, fPin;
+    private EditText fGrade, fSets, fMin, fMinutesDay, fMinutesNight, fPin;
+    private int nightStart, nightEnd;
+    private Button openNowBtn;
+    private boolean showingApps = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,6 +108,7 @@ public class ParentActivity extends Activity {
 
     // ---------------- pengaturan ----------------
     private void showSettings() {
+        showingApps = false;
         box.removeAllViews();
         title("Pengaturan Pintar SD");
 
@@ -113,16 +126,34 @@ public class ParentActivity extends Activity {
         button("Pasang Speech Services by Google", "#FF7A1A", v -> openSystem(
                 new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.tts"))));
 
+        section("Kelola tablet");
+        text("Setelan dan hapus aplikasi hanya bisa dibuka dari menu ber-PIN ini. Setelah selesai, tekan tombol Home.", MUTED);
+        button("Buka Setelan tablet", "#3B82F6", v -> openSystem(new Intent(Settings.ACTION_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)));
+        button("Hapus aplikasi", "#E11D48", v -> showApps());
+
         section("Misi sebelum tablet terbuka");
         fGrade = numField("Kelas anak (1–6)", Store.grade(this));
         fSets = numField("Jumlah latihan yang harus selesai", Store.sets(this));
         fMin = numField("Minimal jawaban benar per latihan (dari 10)", Store.minCorrect(this));
-        fMinutes = numField("Waktu bebas setelah misi selesai (menit)", Store.minutes(this));
+
+        section("Waktu bebas setelah misi selesai");
+        fMinutesDay = numField("Pagi sampai sore (menit)", Store.minutesDay(this));
+        fMinutesNight = numField("Malam (menit)", Store.minutesNight(this));
+        nightStart = Store.nightStart(this);
+        nightEnd = Store.nightEnd(this);
+        EditText fStart = timeField("Jam malam mulai", nightStart);
+        fStart.setOnClickListener(v -> pickTime(nightStart, m -> { nightStart = m; fStart.setText(clock(m)); }));
+        EditText fEnd = timeField("Jam malam selesai", nightEnd);
+        fEnd.setOnClickListener(v -> pickTime(nightEnd, m -> { nightEnd = m; fEnd.setText(clock(m)); }));
+
+        section("PIN");
         fPin = pinField("Ganti PIN (kosongkan jika tidak diganti)");
         button("Simpan pengaturan", "#22C55E", v -> save());
 
         section("Kontrol cepat");
-        button("Buka tablet sekarang (" + Store.minutes(this) + " menit)", "#3B82F6", v -> {
+        openNowBtn = button("", "#3B82F6", v -> {
             Store.unlockFor(this, Store.minutes(this));
             toast("Tablet terbuka");
             finish();
@@ -144,8 +175,9 @@ public class ParentActivity extends Activity {
         int grade = parse(fGrade, 1, 1, 6);
         int sets = parse(fSets, 1, 1, 10);
         int min = parse(fMin, 7, 1, 10);
-        int minutes = parse(fMinutes, 60, 5, 600);
-        Store.saveSettings(this, grade, sets, min, minutes);
+        int day = parse(fMinutesDay, 45, 5, 600);
+        int night = parse(fMinutesNight, 20, 5, 600);
+        Store.saveSettings(this, grade, sets, min, day, night, nightStart, nightEnd);
         String np = fPin.getText().toString();
         if (!np.isEmpty()) {
             if (np.length() < 4) { toast("PIN baru minimal 4 angka"); return; }
@@ -155,7 +187,9 @@ public class ParentActivity extends Activity {
         fGrade.setText(String.valueOf(grade));
         fSets.setText(String.valueOf(sets));
         fMin.setText(String.valueOf(min));
-        fMinutes.setText(String.valueOf(minutes));
+        fMinutesDay.setText(String.valueOf(day));
+        fMinutesNight.setText(String.valueOf(night));
+        updateStatus();
         toast("Pengaturan tersimpan");
     }
 
@@ -175,7 +209,103 @@ public class ParentActivity extends Activity {
                 + (overlay ? "✓" : "✗") + "  Tampil di atas aplikasi lain" + (overlay ? "" : ": belum, tekan tombol 2") + "\n"
                 + (exact ? "✓" : "✗") + "  Alarm tepat waktu" + (exact ? "" : ": belum, tekan tombol 3") + "\n"
                 + voiceLine() + "\n"
-                + "•  Status tablet: " + state);
+                + "•  Status tablet: " + state + "\n"
+                + "•  Jadwal sekarang: " + (Store.isNight(this) ? "malam" : "pagi–sore")
+                + ", waktu bebas " + Store.minutes(this) + " menit");
+        openNowBtn.setText("Buka tablet sekarang (" + Store.minutes(this) + " menit)");
+    }
+
+    // ---------------- jam ----------------
+    private interface OnMinute { void set(int minuteOfDay); }
+
+    private static String clock(int m) {
+        return String.format(Locale.US, "%02d.%02d", m / 60, m % 60);
+    }
+
+    private void pickTime(int current, OnMinute cb) {
+        new TimePickerDialog(this, (v, h, m) -> cb.set(h * 60 + m), current / 60, current % 60, true).show();
+    }
+
+    private EditText timeField(String label, int minuteOfDay) {
+        EditText e = baseField(label);
+        e.setFocusable(false);
+        e.setInputType(InputType.TYPE_NULL);
+        e.setText(clock(minuteOfDay));
+        return e;
+    }
+
+    // ---------------- hapus aplikasi ----------------
+    private void showApps() {
+        showingApps = true;
+        box.removeAllViews();
+        title("Hapus aplikasi");
+        text("Android akan meminta konfirmasi sebelum aplikasi dihapus. Aplikasi bawaan tablet tidak bisa dihapus, "
+                + "tetapi banyak yang bisa dinonaktifkan lewat tombol Info.", MUTED);
+        button("← Kembali ke pengaturan", "#A855F7", v -> showSettings());
+
+        PackageManager pm = getPackageManager();
+        List<ApplicationInfo> mine = new ArrayList<>(), builtIn = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (ResolveInfo r : pm.queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)) {
+            if (r.activityInfo == null) continue;
+            ApplicationInfo ai = r.activityInfo.applicationInfo;
+            if (getPackageName().equals(ai.packageName) || !seen.add(ai.packageName)) continue;
+            ((ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0 ? mine : builtIn).add(ai);
+        }
+        section("Dipasang sendiri (" + mine.size() + ")");
+        if (mine.isEmpty()) text("Tidak ada aplikasi tambahan.", INK);
+        appRows(pm, mine, true);
+        section("Bawaan tablet (" + builtIn.size() + ")");
+        appRows(pm, builtIn, false);
+    }
+
+    private void appRows(PackageManager pm, List<ApplicationInfo> list, boolean removable) {
+        Collections.sort(list, (a, b) -> String.valueOf(a.loadLabel(pm))
+                .compareToIgnoreCase(String.valueOf(b.loadLabel(pm))));
+        for (ApplicationInfo ai : list) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView icon = new ImageView(this);
+            icon.setImageDrawable(ai.loadIcon(pm));
+            row.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
+            TextView name = new TextView(this);
+            name.setText(ai.loadLabel(pm));
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            name.setTextColor(INK);
+            name.setPadding(dp(12), 0, dp(8), 0);
+            row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button b = makeButton(removable ? "Hapus" : "Info", removable ? "#E11D48" : "#6A6191",
+                    v -> { if (removable) uninstall(ai.packageName); else appInfo(ai.packageName); });
+            row.addView(b, new LinearLayout.LayoutParams(dp(96), dp(48)));
+            box.addView(row, lp(dp(6), dp(6)));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void uninstall(String pkg) {
+        toSystem = true;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:" + pkg))
+                    .putExtra(Intent.EXTRA_RETURN_RESULT, true), 7);
+        } catch (Exception e) {
+            appInfo(pkg);
+        }
+    }
+
+    private void appInfo(String pkg) {
+        openSystem(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (req == 7) toast(result == RESULT_OK ? "Aplikasi dihapus" : "Aplikasi tidak dihapus");
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (showingApps) showSettings(); else super.onBackPressed();
     }
 
     private String voiceLine() {
@@ -255,7 +385,8 @@ public class ParentActivity extends Activity {
     protected void onResume() {
         super.onResume();
         toSystem = false;
-        if (authed) updateStatus();
+        if (!authed) return;
+        if (showingApps) showApps(); else updateStatus();
     }
 
     @Override
@@ -341,7 +472,15 @@ public class ParentActivity extends Activity {
         return e;
     }
 
-    private void button(String label, String color, View.OnClickListener l) {
+    private Button button(String label, String color, View.OnClickListener l) {
+        Button b = makeButton(label, color, l);
+        LinearLayout.LayoutParams p = lp(dp(8), dp(4));
+        p.height = dp(52);
+        box.addView(b, p);
+        return b;
+    }
+
+    private Button makeButton(String label, String color, View.OnClickListener l) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
@@ -353,9 +492,7 @@ public class ParentActivity extends Activity {
         bg.setCornerRadius(dp(16));
         b.setBackground(bg);
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams p = lp(dp(8), dp(4));
-        p.height = dp(52);
-        box.addView(b, p);
+        return b;
     }
 
     private LinearLayout.LayoutParams lp(int top, int bottom) {

@@ -16,7 +16,8 @@ Menu orang tua (dengan PIN) untuk mengatur:
 - kelas anak (1–6)
 - jumlah latihan yang harus diselesaikan
 - minimal jawaban benar per latihan (dari 10)
-- lama waktu bebas (menit)
+- lama waktu bebas pagi–sore dan malam (menit), serta jam mulai/selesai malam
+- buka Setelan tablet dan hapus aplikasi (hanya lewat menu ber-PIN ini)
 - buka / kunci tablet seketika
 - riwayat latihan anak (judul, tanggal, skor)
 
