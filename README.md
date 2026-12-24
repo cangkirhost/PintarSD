@@ -1,6 +1,6 @@
 # Pintar SD – Kunci Tablet dengan Soal
 
-Aplikasi Android yang menjadi **layar utama (launcher)** tablet anak. Saat tablet dibuka, anak harus menyelesaikan misi soal (Matematika / Bahasa Inggris sesuai kelas) dulu. Anak bisa memilih sendiri jalur **Kurikulum Merdeka** atau **Cambridge Primary (Stage 1–6)** di layar awal; tampilan tetap berbahasa Indonesia. Setelah misi selesai, tablet terbuka selama waktu yang diatur orang tua, lalu terkunci lagi otomatis.
+Aplikasi Android yang menjadi **layar utama (launcher)** tablet anak. Saat tablet dibuka, anak harus menyelesaikan misi soal sesuai kelas dulu. Kelas 1–2 berisi Matematika, Bahasa Inggris, Bahasa Indonesia, Bahasa Cirebon, Bahasa Sunda, PJOK, Pendidikan Pancasila, PAI, Al-Islam, Kemuhammadiyahan, dan Seni Budaya; kelas 3–6 berisi Matematika dan Bahasa Inggris. Anak bisa memilih sendiri jalur **Kurikulum Merdeka** atau **Cambridge Primary (Stage 1–6)** di layar awal; tampilan tetap berbahasa Indonesia. Setelah misi selesai, tablet terbuka selama waktu yang diatur orang tua, lalu terkunci lagi otomatis.
 
 ## Cara kerja
 
@@ -87,6 +87,7 @@ Semua status izin terlihat di bagian **Status** pada menu orang tua (✓ / ✗).
 app/src/main/
 ├── AndroidManifest.xml
 ├── assets/www/index.html        ← soal Pintar SD (versi web + jembatan ke Android)
+├── assets/www/soal.js          ← bank soal pelajaran lain (kelas 1–2)
 ├── java/net/cangkirhost/pintarsd/
 │   ├── MainActivity.java        ← launcher: layar soal / daftar aplikasi
 │   ├── ParentActivity.java      ← menu orang tua (PIN, pengaturan, riwayat)
