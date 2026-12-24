@@ -135,6 +135,9 @@ const bentuk=()=>{const x=pick(BENTUK);return{q:`${cap(x[0])} bentuknya seperti�
 const ALAT=[['Gitar','dipetik','🎸'],['Terompet','ditiup','🎺'],['Biola','digesek','🎻'],['Piano','ditekan','🎹'],['Angklung','digoyangkan',''],['Suling','ditiup',''],['Gong','dipukul',''],['Kendang','dipukul',''],['Drum','dipukul',''],['Pianika','ditiup dan ditekan','']];
 const alat=()=>{const x=pick(ALAT);return{q:`${x[0]} dimainkan dengan cara…`,a:x[1],opts:opts(x[1],['dipetik','ditiup','digesek','dipukul','digoyangkan'].filter(v=>!x[1].includes(v))),html:x[2]?pic(x[2]):'',explain:`${x[0]} ${x[1]}`}};
 
+/* data yang juga dipakai soal interaktif (game.js) */
+window.SOALX={ID,BEBASAN,SATOAN,TEMBUNG,KULA,GIAT,MANI,NMANI,SILA,NABI,RI,TAY,LAGU,ALAT};
+
 /* ================= DAFTAR PELAJARAN ================= */
 return[
  {id:'bi',t:'Bahasa Indonesia',ic:'📖',col:'#c2410c',w:1,topics:[

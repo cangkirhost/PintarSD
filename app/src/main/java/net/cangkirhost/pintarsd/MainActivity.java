@@ -375,6 +375,7 @@ public class MainActivity extends Activity {
             try {
                 o.put("grade", Store.grade(MainActivity.this));
                 o.put("sets", Store.sets(MainActivity.this));
+                o.put("questions", Store.questions(MainActivity.this));
                 o.put("minCorrect", Store.minCorrect(MainActivity.this));
                 o.put("minutes", Store.minutes(MainActivity.this));
                 o.put("done", Store.progress(MainActivity.this));
@@ -385,7 +386,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void reportSet(String title, int right, int total) {
             Store.addHistory(MainActivity.this, title, right, total);
-            if (right >= Store.minCorrect(MainActivity.this)) Store.incProgress(MainActivity.this);
+            if (Store.passed(MainActivity.this, right, total)) Store.incProgress(MainActivity.this);
         }
 
         /** Latihan biasa: hanya dicatat di riwayat, tidak dihitung untuk misi. */

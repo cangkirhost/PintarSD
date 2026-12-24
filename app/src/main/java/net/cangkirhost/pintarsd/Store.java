@@ -27,6 +27,13 @@ public final class Store {
     public static int grade(Context c) { return p(c).getInt("grade", 1); }
     public static int sets(Context c) { return p(c).getInt("sets", 1); }
     public static int minCorrect(Context c) { return p(c).getInt("minCorrect", 7); }
+    /** Jumlah soal dalam satu Misi campuran. minCorrect dihitung dari setiap 10 soal. */
+    public static int questions(Context c) { return p(c).getInt("questions", 35); }
+
+    public static boolean passed(Context c, int right, int total) {
+        return total > 0 && right * 10 >= minCorrect(c) * total;
+    }
+
     /** Lama waktu bebas (menit) di pagi–sore dan di malam hari. */
     public static int minutesDay(Context c) { return p(c).getInt("minutesDay", 45); }
     public static int minutesNight(Context c) { return p(c).getInt("minutesNight", 20); }
@@ -48,9 +55,10 @@ public final class Store {
     public static int minutes(Context c) { return isNight(c) ? minutesNight(c) : minutesDay(c); }
     public static String pin(Context c) { return p(c).getString("pin", ""); }
 
-    public static void saveSettings(Context c, int grade, int sets, int minCorrect,
+    public static void saveSettings(Context c, int grade, int sets, int questions, int minCorrect,
                                     int minutesDay, int minutesNight, int nightStart, int nightEnd) {
         p(c).edit().putInt("grade", grade).putInt("sets", sets)
+                .putInt("questions", questions)
                 .putInt("minCorrect", minCorrect)
                 .putInt("minutesDay", minutesDay).putInt("minutesNight", minutesNight)
                 .putInt("nightStart", nightStart).putInt("nightEnd", nightEnd).apply();

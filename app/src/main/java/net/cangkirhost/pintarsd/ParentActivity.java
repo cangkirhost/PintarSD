@@ -52,7 +52,7 @@ public class ParentActivity extends Activity {
     private boolean toSystem = false;
     private TextView statusText;
 
-    private EditText fGrade, fSets, fMin, fMinutesDay, fMinutesNight, fPin;
+    private EditText fGrade, fSets, fQuestions, fMin, fMinutesDay, fMinutesNight, fPin;
     private int nightStart, nightEnd;
     private Button openNowBtn;
     private boolean showingApps = false;
@@ -135,8 +135,9 @@ public class ParentActivity extends Activity {
 
         section("Misi sebelum tablet terbuka");
         fGrade = numField("Kelas anak (1–6)", Store.grade(this));
-        fSets = numField("Jumlah latihan yang harus selesai", Store.sets(this));
-        fMin = numField("Minimal jawaban benar per latihan (dari 10)", Store.minCorrect(this));
+        fSets = numField("Jumlah misi yang harus selesai", Store.sets(this));
+        fQuestions = numField("Jumlah soal per misi (10–50)", Store.questions(this));
+        fMin = numField("Minimal benar dari setiap 10 soal (7 = 25 dari 35 soal)", Store.minCorrect(this));
 
         section("Waktu bebas setelah misi selesai");
         fMinutesDay = numField("Pagi sampai sore (menit)", Store.minutesDay(this));
@@ -174,10 +175,11 @@ public class ParentActivity extends Activity {
     private void save() {
         int grade = parse(fGrade, 1, 1, 6);
         int sets = parse(fSets, 1, 1, 10);
+        int questions = parse(fQuestions, 35, 10, 50);
         int min = parse(fMin, 7, 1, 10);
         int day = parse(fMinutesDay, 45, 5, 600);
         int night = parse(fMinutesNight, 20, 5, 600);
-        Store.saveSettings(this, grade, sets, min, day, night, nightStart, nightEnd);
+        Store.saveSettings(this, grade, sets, questions, min, day, night, nightStart, nightEnd);
         String np = fPin.getText().toString();
         if (!np.isEmpty()) {
             if (np.length() < 4) { toast("PIN baru minimal 4 angka"); return; }
@@ -186,6 +188,7 @@ public class ParentActivity extends Activity {
         }
         fGrade.setText(String.valueOf(grade));
         fSets.setText(String.valueOf(sets));
+        fQuestions.setText(String.valueOf(questions));
         fMin.setText(String.valueOf(min));
         fMinutesDay.setText(String.valueOf(day));
         fMinutesNight.setText(String.valueOf(night));

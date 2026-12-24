@@ -15,7 +15,8 @@ Menu orang tua (dengan PIN) untuk mengatur:
 
 - kelas anak (1–6)
 - jumlah latihan yang harus diselesaikan
-- minimal jawaban benar per latihan (dari 10)
+- jumlah soal per misi (bawaan 35)
+- minimal jawaban benar dari setiap 10 soal
 - lama waktu bebas pagi–sore dan malam (menit), serta jam mulai/selesai malam
 - buka Setelan tablet dan hapus aplikasi (hanya lewat menu ber-PIN ini)
 - buka / kunci tablet seketika
@@ -87,6 +88,7 @@ Semua status izin terlihat di bagian **Status** pada menu orang tua (✓ / ✗).
 app/src/main/
 ├── AndroidManifest.xml
 ├── assets/www/index.html        ← soal Pintar SD (versi web + jembatan ke Android)
+├── assets/www/game.js          ← tarik garis, susun kata, pilih kata
 ├── assets/www/soal.js          ← bank soal pelajaran lain (kelas 1–2)
 ├── java/net/cangkirhost/pintarsd/
 │   ├── MainActivity.java        ← launcher: layar soal / daftar aplikasi

@@ -147,6 +147,32 @@ input[type=text]:focus{border-color:var(--c5);outline:none}
 .sj small{display:block;font-family:var(--f-body,inherit);font-size:.75rem;font-weight:700;margin-top:3px}
 .passage{text-align:left;background:var(--c4s);border-radius:16px;padding:14px 16px;margin-bottom:14px;font-size:1.12rem;font-weight:700;line-height:1.55}
 
+/* soal interaktif */
+#game{--cc:var(--accent,var(--c4))}
+.gm-hint{text-align:center;color:var(--muted);font-weight:700;margin:0 0 10px}
+.tile{min-height:52px;padding:8px 14px;border-radius:16px;border:3px solid var(--c4);background:var(--card);color:var(--ink);font-family:var(--f-display);font-weight:600;font-size:1.1rem;box-shadow:0 4px 0 var(--c4s);user-select:none;-webkit-user-select:none}
+.tile:disabled{opacity:1;cursor:default}
+.tile[aria-pressed=true]{background:var(--c4);color:#fff}
+.tile.good{border-color:var(--good);background:var(--good-soft);color:var(--good)}
+.tile.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.mt{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:21%}
+.mt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
+.mt .col{display:grid;grid-auto-rows:1fr;gap:12px}
+.mt .tile{touch-action:none;width:100%;min-height:64px;padding:6px 10px;font-size:1.05rem;line-height:1.2;overflow-wrap:anywhere}
+.mt .tile.emo{font-size:2.1rem;line-height:1}
+.mt .tile.sel{outline:4px solid var(--c2);outline-offset:1px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.drop{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;min-height:76px;padding:10px;border:3px dashed var(--accent,var(--c4));border-radius:18px;margin-bottom:14px;background:var(--card)}
+.drop span{color:var(--muted);font-weight:700}
+.rows{display:grid;gap:10px;margin-bottom:14px}
+.rows p{margin:0;background:var(--card);border-radius:16px;padding:10px 14px;font-weight:700;font-size:1.1rem;line-height:2}
+.slot{display:inline-block;min-width:5.5em;min-height:40px;padding:2px 10px;border:none;border-bottom:3px solid var(--accent,var(--c4));border-radius:10px 10px 0 0;background:var(--c4s);color:var(--ink);font-family:var(--f-display);font-weight:600;font-size:1.05rem}
+.slot.act{outline:3px solid var(--c2)}
+.slot.good{background:var(--good-soft);color:var(--good)}.slot.bad{background:var(--bad-soft);color:var(--bad)}
+.multi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.multi .tile{min-height:64px;line-height:1.2;overflow-wrap:anywhere}
+.check:disabled{opacity:.45;cursor:default}
+
 /* result */
 .result{text-align:center;padding-top:10px}
 .bigstars{display:flex;justify-content:center;gap:10px;margin:18px 0}
@@ -241,6 +267,8 @@ input[type=text]:focus{border-color:var(--c5);outline:none}
     <div class="qhead"><button class="back" id="quitQuiz" style="margin:0" aria-label="Keluar">✕</button><div class="bar"><i id="barFill"></i></div><span class="count" id="qCount">1/10</span></div>
     <div class="qcard"><div id="qBody"></div></div>
     <div class="answers" id="answers"></div>
+    <div id="game" hidden></div>
+    <button class="next check" id="checkBtn" hidden>Periksa</button>
     <div class="feedback" id="feedback" aria-live="polite"></div>
     <button class="next" id="nextBtn" hidden>Lanjut →</button>
   </section>
@@ -263,6 +291,7 @@ input[type=text]:focus{border-color:var(--c5);outline:none}
 </div>
 
 <script src="soal.js"></script>
+<script src="game.js"></script>
 <script>
 (()=>{
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
@@ -619,7 +648,7 @@ function renderHome(){
     $('parentLink').hidden=false;
     const done=Math.min(CFG.done,CFG.sets);
     $('mission').hidden=false;
-    $('mission').innerHTML=`<b>Misi buka tablet</b><span>Kerjakan Misi campuran ${CFG.sets>1?CFG.sets+' kali ':''}dengan minimal ${CFG.minCorrect} jawaban benar dari 10 soal. Hadiahnya ${CFG.minutes} menit bebas main tablet!</span>
+    $('mission').innerHTML=`<b>Misi buka tablet</b><span>Kerjakan Misi campuran ${CFG.sets>1?CFG.sets+' kali ':''}dengan minimal ${need(missionN())} jawaban benar dari ${missionN()} soal. Hadiahnya ${CFG.minutes} menit bebas main tablet!</span>
       <span class="dots">${Array.from({length:CFG.sets},(_,i)=>`<i class="${i<done?'on':''}"></i>`).join('')}</span>
       ${CFG.done>=CFG.sets?'<button class="next unlock" id="unlockHome">Buka tablet 🎉</button>':''}`;
     const uh=$('unlockHome');if(uh)uh.onclick=()=>NATIVE.unlock();
@@ -630,7 +659,9 @@ function renderHome(){
   const mk=sum('m:'),ek=sum('e:');
   const xb=S.best['x:mix']||0;$('mixBest').textContent=xb?`Bintang terbaik: ${xb}`:'';
   $('mathBest').textContent=mk?`${mk} bintang terkumpul`:'';
-  $('mixDesc').textContent=subs().length?'10 soal acak dari semua pelajaran, beda setiap hari':'10 soal acak Matematika & Bahasa Inggris, beda setiap hari';
+  $('mixDesc').textContent=subs().length?`${missionN()} soal acak dari semua pelajaran, beda setiap hari`:`${missionN()} soal acak Matematika & Bahasa Inggris, beda setiap hari`;
+  const run=loadRun();document.querySelector('#goMix .go').textContent=run?'Lanjut →':'Mulai →';
+  if(run)$('mixDesc').textContent=`Lanjutkan: ${run.i} dari ${run.n} soal sudah dikerjakan`;
   $('sjGrid').innerHTML=subs().map(s=>{const k=sum(`s:${s.id}:`);return`<button class="sj" data-sj="${s.id}" style="--sc:${s.col}"><i aria-hidden="true">${s.ic}</i><b>${s.t.replace('mm','m&shy;m')}${k?`<small>${k} bintang</small>`:''}</b></button>`}).join('');
   $('engBest').textContent=ek?`${ek} bintang terkumpul`:'';
 }
@@ -640,7 +671,7 @@ $('curChips').addEventListener('click',e=>{const b=e.target.closest('[data-cur]'
 
 function renderMath(){
   $('mathSub').textContent=S.cur==='cam'?`Cambridge Stage ${S.grade} (setara kelas ${S.grade}). Setiap latihan berisi 10 soal.`:`Kelas ${S.grade} · Kurikulum Merdeka Fase ${fase(S.grade)}. Setiap latihan berisi 10 soal.`;
-  $('mathList').innerHTML=mathSet().map(m=>`<button class="opt-row" data-m="${m.id}"><span class="ic sym" style="color:var(--math)">${m.ic}</span><span><b>${m.t}</b><small>${m.d}</small></span><span class="mini">${starsRow(S.best['m:'+m.id]||0)}</span></button>`).join('');
+  $('mathList').innerHTML=mathSet().map(m=>`<button class="opt-row" data-m="${m.id}"><span class="ic sym" style="color:var(--math)">${m.ic}</span><span><b>${m.t}</b><small>${m.d}</small></span><span class="mini">${starsRow(S.best['m:'+m.id]||0)}</span></button>`).join('')+gameRow('math');
 }
 /* alat tulis sekolah sudah diajarkan sejak kelas 1 */
 const inLv=(k,c,l)=>(S.cur==='cam'?CAM[k]:c.lv)===l||(k==='school'&&l===1);
@@ -650,12 +681,17 @@ const subs=()=>S.grade<=2?SOAL:[];
 const subOf=id=>SOAL.find(s=>s.id===id),topicOf=id=>{const[a,b]=id.split(':');return subOf(a).topics.find(t=>t.id===b)};
 const wpick=a=>{let r=Math.random()*a.reduce((s,x)=>s+x.w,0);for(const x of a)if((r-=x.w)<0)return x;return a[a.length-1]};
 function renderSub(id){const s=subOf(id);$('subTitle').textContent=`${s.ic} ${s.t}`;$('subTitle').style.color=s.col;
-  $('subList').innerHTML=s.topics.map(t=>`<button class="opt-row" data-s="${s.id}:${t.id}"><span class="ic">${s.ic}</span><span><b>${t.t}</b><small>${t.d}</small></span><span class="mini">${starsRow(S.best[`s:${s.id}:${t.id}`]||0)}</span></button>`).join('')}
+  $('subList').innerHTML=s.topics.map(t=>`<button class="opt-row" data-s="${s.id}:${t.id}"><span class="ic">${s.ic}</span><span><b>${t.t}</b><small>${t.d}</small></span><span class="mini">${starsRow(S.best[`s:${s.id}:${t.id}`]||0)}</span></button>`).join('')+gameRow(id)}
 function openMenu(m){
   if(m==='math'){renderMath();show('vMath')}else if(m==='eng'){renderEng();show('vEng')}
   else if(m.startsWith('sub:')){renderSub(m.slice(4));show('vSub')}else{renderHome();show('vHome')}}
 $('sjGrid').addEventListener('click',e=>{const b=e.target.closest('[data-sj]');if(b){lastMenu='sub:'+b.dataset.sj;openMenu(lastMenu)}});
 $('subList').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)start({type:'s',id:b.dataset.s})});
+/* ---------- soal interaktif (game.js) ---------- */
+const GM=window.GAMES({grade:()=>S.grade,level:()=>level(S.grade),cats:()=>engCats().map(k=>({id:k,...ENG[k]})).filter(c=>c.type==='v')});
+const gkey=id=>id==='math'?'m:game':id==='eng'?'e:game':`s:${id}:game`;
+const gameRow=id=>`<button class="opt-row" data-x="${id}"><span class="ic">✏️</span><span><b>Tarik garis &amp; pilih kata</b><small>Tarik garis, susun kata, pilih kata</small></span><span class="mini">${starsRow(S.best[gkey(id)]||0)}</span></button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b)start({type:'g',id:b.dataset.x})});
 const ekey=(id,mode)=>ENG[id].type==='v'?`e:${id}:${mode}`:`e:${id}`;
 function renderEng(){
   const rec=level(S.grade);
@@ -665,7 +701,7 @@ function renderEng(){
   const cats=Object.entries(ENG).filter(([k,c])=>inLv(k,c,engLv));
   $('modeField').hidden=!cats.some(([,c])=>c.type==='v');
   $('engMode').innerHTML=MODES.map(m=>`<button class="chip sm" aria-pressed="${m.id===engMode}" data-mode="${m.id}">${m.t}</button>`).join('');
-  $('engList').innerHTML=cats.map(([k,c])=>`<button class="opt-row" data-e="${k}"><span class="ic">${c.ic}</span><span><b>${c.t}${c.type==='t'?'<span class="tag">Pilihan ganda</span>':''}</b><small>${c.type==='v'?c.w.slice(0,3).map(w=>w[0]).join(', ')+', …':esc(c.ex)}</small></span><span class="mini">${starsRow(S.best[ekey(k,engMode)]||0)}</span></button>`).join('');
+  $('engList').innerHTML=cats.map(([k,c])=>`<button class="opt-row" data-e="${k}"><span class="ic">${c.ic}</span><span><b>${c.t}${c.type==='t'?'<span class="tag">Pilihan ganda</span>':''}</b><small>${c.type==='v'?c.w.slice(0,3).map(w=>w[0]).join(', ')+', …':esc(c.ex)}</small></span><span class="mini">${starsRow(S.best[ekey(k,engMode)]||0)}</span></button>`).join('')+(engLv===rec?gameRow('eng'):'');
 }
 $('goMath').onclick=()=>{lastMenu='math';renderMath();show('vMath')};
 $('goEng').onclick=()=>{lastMenu='eng';renderEng();show('vEng')};
@@ -702,6 +738,7 @@ function makeQ(kind,id,mode){
   if(kind==='m'){const q=genMath(id);q.kind='m';q.topic=id;q.key='m|'+q.q+'|'+q.a;return q}
   if(kind==='t'){const q=ENG[id].gen();q.kind='t';q.cat=id;q.key='t|'+id+'|'+q.q+'|'+q.a;return q}
   if(kind==='s'){const q=topicOf(id).gen();q.kind='s';q.sub=subOf(id.split(':')[0]);q.key='s|'+id+'|'+q.q+'|'+q.a;return q}
+  if(kind==='g'){const g=GM[id],q=g[mode&&g[mode]?mode:pick(Object.keys(g))]();q.kind='g';q.gid=id;q.sub=subOf(id);q.key='g|'+id+'|'+q.g+'|'+q.key;return q}
   const q=genVocab(id);q.kind='v';
   let md=mode||'mix';if(md==='mix')md=pick(MODES.filter(x=>x.id!=='mix')).id;
   q.mode=md;if(md==='eja')q.spell=spellOpts(q.item[0]);
@@ -710,36 +747,67 @@ function makeQ(kind,id,mode){
 const engCats=()=>Object.entries(ENG).filter(([k,c])=>inLv(k,c,level(S.grade))).map(([k])=>k);
 
 /* ---------- quiz engine ---------- */
-const N=10;let Q=null;
+const N=10;let Q=null; // latihan biasa 10 soal; misi mengikuti pengaturan orang tua (bawaan 35)
+const missionN=()=>CFG&&CFG.questions||35;
+const need=n=>Math.ceil(CFG.minCorrect*n/10);
+/* misi yang belum selesai disimpan, jadi bisa dilanjutkan */
+const RUN='pintar-sd-run';
+function saveRun(i){if(Q.cfg.type!=='mix')return;
+  try{localStorage.setItem(RUN,JSON.stringify({t:Date.now(),grade:S.grade,cur:S.cur,n:Q.n,i,right:Q.right,miss:Q.miss,qs:Q.qs.map(q=>({...q,sub:q.sub&&q.sub.id}))}))}catch(e){}}
+const clearRun=()=>{try{localStorage.removeItem(RUN)}catch(e){}};
+function loadRun(){try{const r=JSON.parse(localStorage.getItem(RUN)||'null');
+  return r&&r.grade===S.grade&&r.cur===S.cur&&r.n===missionN()&&Date.now()-r.t<864e5?r:null}catch(e){return null}}
+function startMission(){const r=loadRun();if(!r)return start({type:'mix'});
+  r.qs.forEach(q=>{if(q.sub)q.sub=subOf(q.sub)});
+  Q={cfg:{type:'mix'},qs:r.qs,n:r.n,i:r.i,right:r.right,miss:r.miss};
+  if(Q.i>=Q.n)finish();else{show('vQuiz');renderQ()}}
+/* susunan soal misi untuk n soal */
+function missionSlots(n){
+  const slots=[],more=subs(),types=[];
+  const gt=()=>{if(!types.length)types.push(...shuffle(['match','order','bank','match','multi']));return types.pop()};
+  const nm=Math.round(n*(more.length?.17:.6)),ne=more.length?Math.max(1,Math.round(n*.14)):n-nm;
+  const gm=more.length?(n>=20?1:0):Math.round(nm*.2),ge=more.length?(n>=20?1:0):Math.round(ne*.25);
+  const mt=shuffle(mathSet().map(m=>m.id)),et=shuffle(engCats());
+  for(let i=0;i<nm;i++)slots.push(i<gm?['g','math',gt()]:['m',mt[i%mt.length]]);
+  for(let i=0;i<ne;i++){const c=et[i%et.length];slots.push(i<ge?['g','eng',gt()]:[ENG[c].type==='v'?'v':'t',c])}
+  if(more.length){
+    // Setiap pelajaran muncul minimal sekali (kalau cukup); sisanya menurut bobot, paling banyak 5 per pelajaran.
+    const ns=n-slots.length,cnt={},list=[];let left=more.slice();
+    while(list.length<ns&&left.length){const s=wpick(left);left=left.filter(x=>x!==s);list.push(s);cnt[s.id]=1}
+    while(list.length<ns){const c=more.filter(s=>cnt[s.id]<5),s=wpick(c.length?c:more);cnt[s.id]++;list.push(s)}
+    const ng=Math.round(ns/3),game=new Set(shuffle(list.map((_,i)=>i)).slice(0,ng)),seen={};
+    list.forEach((s,i)=>{if(game.has(i))return slots.push(['g',s.id,gt()]);
+      let o=s.topics.filter(t=>!(seen[s.id]||[]).includes(t.id));if(!o.length){seen[s.id]=[];o=s.topics}
+      const t=wpick(o);(seen[s.id]=seen[s.id]||[]).push(t.id);slots.push(['s',s.id+':'+t.id])});
+  }
+  return shuffle(slots);
+}
 function start(cfg){
   const used=new Set(),qs=[];
   let slots=[];
   if(cfg.type==='mix'){
-    // Kelas 1–2: 2 Matematika + 1 Bahasa Inggris + 7 pelajaran lain (yang bobotnya besar lebih sering).
-    // Kelas 3–6: 6 Matematika + 4 Bahasa Inggris. Topik diputar supaya bervariasi.
-    const more=subs(),nm=more.length?2:6,ne=more.length?1:4;
-    const mt=shuffle(mathSet().map(m=>m.id)),et=shuffle(engCats());
-    for(let i=0;i<nm;i++)slots.push(['m',mt[i%mt.length]]);
-    for(let left=more.slice();slots.length<N-ne&&left.length;){const s=wpick(left);left=left.filter(x=>x!==s);slots.push(['s',s.id+':'+wpick(s.topics).id])}
-    for(let i=0;i<ne;i++){const c=et[i%et.length];slots.push([ENG[c].type==='v'?'v':'t',c])}
-    slots=shuffle(slots);
+    slots=missionSlots(missionN());
   }else{
     for(let i=0;i<N;i++)slots.push([cfg.type,cfg.id,cfg.mode]);
   }
   slots.forEach(([k,id,mode])=>{const q=fresh(()=>makeQ(k,id,mode),used);used.add(q.key);qs.push(q)});
   markSeen(qs.map(q=>q.key));
-  Q={cfg,qs,i:0,right:0,miss:[]};
+  Q={cfg,qs,n:qs.length,i:0,right:0,miss:[]};
+  saveRun(0);
   show('vQuiz');renderQ();
 }
 const blankify=s=>esc(s).replace('___','<span class="blank"></span>');
 function renderQ(){
   const {qs,i}=Q,q=qs[i];
-  document.documentElement.style.setProperty('--accent',q.kind==='s'?q.sub.col:q.kind==='m'?'var(--math)':'var(--eng)');
-  $('qCount').textContent=`${i+1}/${N}`;$('barFill').style.width=(i/N*100)+'%';
+  const isM=q.kind==='m'||q.gid==='math';
+  document.documentElement.style.setProperty('--accent',q.sub?q.sub.col:isM?'var(--math)':'var(--eng)');
+  $('qCount').textContent=`${i+1}/${Q.n}`;$('barFill').style.width=(i/Q.n*100)+'%';
   $('feedback').textContent='';$('feedback').className='feedback';$('nextBtn').hidden=true;
   let body='',btns='';
-  const tag=Q.cfg.type==='mix'?`<div class="qtag">${q.kind==='s'?q.sub.t:q.kind==='m'?'Matematika':'Bahasa Inggris'}</div>`:'';
-  if(q.kind==='v'){
+  $('game').hidden=$('checkBtn').hidden=q.kind!=='g';$('game').innerHTML='';$('game').onclick=null;
+  const tag=Q.cfg.type==='mix'?`<div class="qtag">${q.sub?q.sub.t:isM?'Matematika':'Bahasa Inggris'}</div>`:'';
+  if(q.kind==='g'){body=`<div class="qtext small">${esc(q.q)}</div>`}
+  else if(q.kind==='v'){
     const {cat,item,all,mode}=q;
     if(mode==='see'){body=visual(cat,item,true)+`<div class="qhint">Apa bahasa Inggrisnya?</div>`;
       btns=all.map(o=>`<button class="ans txt" data-v="${esc(o[0])}">${esc(o[0])}</button>`).join('')}
@@ -761,7 +829,69 @@ function renderQ(){
     btns=q.opts.map(o=>`<button class="ans ${q.emo?'emoji':long||q.kind==='t'||q.kind==='s'?'txt':''}" data-v="${esc(o)}">${esc(o)}</button>`).join('');
   }
   $('qBody').innerHTML=tag+body;$('answers').innerHTML=btns;
+  if(q.kind==='g')GAME_UI[q.g](q);
 }
+/* ---------- tampilan soal interaktif: tiap fungsi memasang check() yang mengembalikan {ok,ans} ---------- */
+let gameCheck=null;
+const ready=b=>$('checkBtn').disabled=!b;
+const isEmo=s=>!/[\p{L}\p{N}]/u.test(s);
+const tile=(t,attr)=>`<button class="tile" ${attr}>${esc(t)}</button>`;
+const GAME_UI={
+ match(q){
+  const box=$('game'),L=q.pairs.map(p=>p[0]),Rr=q.right,links={},COL=['--c1','--c4','--c3','--c5'];let sel=null,drag=null,done=false;
+  const col=(a,s)=>`<div class="col">${a.map((t,i)=>`<button class="tile${isEmo(t)?' emo':''}" data-side="${s}" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
+  box.innerHTML=`<p class="gm-hint">Geser jari dari kiri ke kanan</p><div class="mt"><svg aria-hidden="true"></svg>${col(L,'l')}${col(Rr,'r')}</div>`;
+  const mt=box.querySelector('.mt'),svg=mt.querySelector('svg'),el=(s,i)=>mt.querySelector(`[data-side=${s}][data-i="${i}"]`);
+  const at=e=>{const b=mt.getBoundingClientRect(),r=e.getBoundingClientRect();return[(e.dataset.side==='l'?r.right:r.left)-b.left,r.top+r.height/2-b.top]};
+  const line=(a,b,c,x='')=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="7" stroke-linecap="round" ${x}/>`;
+  const draw=pt=>{let h='';
+    for(const l in links){const ok=Rr[links[l]]===q.pairs[l][1];h+=line(at(el('l',l)),at(el('r',links[l])),done?(ok?'var(--good)':'var(--bad)'):`var(${COL[l]})`,done&&!ok?'stroke-dasharray="3 12"':'');
+      if(done&&!ok)h+=line(at(el('l',l)),at(el('r',Rr.indexOf(q.pairs[l][1]))),'var(--good)')}
+    if(pt&&drag)h+=line(at(drag),pt,'var(--c2)');svg.innerHTML=h};
+  const link=(a,b)=>{const l=a.dataset.side==='l'?a:b,r=l===a?b:a;for(const k in links)if(links[k]===+r.dataset.i)delete links[k];links[l.dataset.i]=+r.dataset.i;setSel(null);ready(Object.keys(links).length===L.length)};
+  const setSel=e=>{if(sel)sel.classList.remove('sel');sel=e;if(e)e.classList.add('sel')};
+  const tap=e=>{if(sel&&sel.dataset.side!==e.dataset.side)link(sel,e);else setSel(sel===e?null:e);draw()};
+  mt.onpointerdown=e=>{const t=e.target.closest('.tile');if(!t||done||drag)return;drag=t;try{t.setPointerCapture(e.pointerId)}catch(x){}};
+  mt.onpointermove=e=>{if(!drag)return;const b=mt.getBoundingClientRect();draw([e.clientX-b.left,e.clientY-b.top])};
+  mt.onpointerup=e=>{if(!drag)return;const a=drag;drag=null;const u=document.elementFromPoint(e.clientX,e.clientY),t=u&&u.closest('.mt .tile');
+    if(t&&t!==a&&t.dataset.side!==a.dataset.side)link(a,t);else if(t===a)tap(a);draw()};
+  mt.onpointercancel=()=>{drag=null;draw()};
+  mt.onclick=e=>{const t=e.target.closest('.tile');if(t&&!done&&e.detail===0)tap(t)}; // keyboard
+  window.onresize=()=>{if(mt.isConnected)draw()};
+  ready(false);
+  gameCheck=()=>{done=true;setSel(null);draw();mt.querySelectorAll('.tile').forEach(b=>b.disabled=true);
+    const bad=q.pairs.filter((p,l)=>Rr[links[l]]!==p[1]);return{ok:!bad.length,ans:bad.map(p=>`${p[0]} → ${p[1]}`).join('; ')}};
+ },
+ order(q){
+  const box=$('game'),put=[];
+  const draw=()=>{box.innerHTML=`<div class="drop">${put.length?put.map((t,i)=>tile(q.tiles[t],`data-back="${i}"`)).join(''):'<span>Ketuk kata di bawah secara berurutan</span>'}</div><div class="tiles">${q.tiles.map((t,i)=>put.includes(i)?'':tile(t,`data-put="${i}"`)).join('')}</div>`;ready(put.length===q.tiles.length)};
+  box.onclick=e=>{const b=e.target.closest('.tile');if(!b||b.disabled)return;if(b.dataset.put!==undefined)put.push(+b.dataset.put);else put.splice(+b.dataset.back,1);draw()};
+  draw();
+  gameCheck=()=>{const got=put.map(i=>q.tiles[i]);box.querySelectorAll('.tile').forEach((b,i)=>{b.disabled=true;b.classList.add(got[i]===q.ans[i]?'good':'bad')});
+    return{ok:got.join('|')===q.ans.join('|'),ans:q.ans.join(q.q.startsWith('Urutkan')?', ':' ')}};
+ },
+ bank(q){
+  const box=$('game'),fill=q.rows.map(()=>null);let act=0;
+  const draw=()=>{box.innerHTML=`<div class="rows">${q.rows.map((r,i)=>`<p>${esc(r[0]).replace('___',`<button class="slot${i===act?' act':''}" data-slot="${i}" aria-label="titik-titik ${i+1}">${fill[i]===null?'':esc(q.words[fill[i]])}</button>`)}</p>`).join('')}</div><div class="tiles">${q.words.map((w,i)=>fill.includes(i)?'':tile(w,`data-w="${i}"`)).join('')}</div>`;ready(!fill.includes(null))};
+  box.onclick=e=>{const s=e.target.closest('.slot'),w=e.target.closest('[data-w]');if((s||w)&&(s||w).disabled)return;
+    if(s){act=+s.dataset.slot;fill[act]=null;draw()}else if(w&&act>=0){fill[act]=+w.dataset.w;act=fill.indexOf(null);draw()}};
+  draw();
+  gameCheck=()=>{act=-1;draw();const bad=[];box.querySelectorAll('.slot').forEach((s,i)=>{const ok=q.words[fill[i]]===q.rows[i][1];s.classList.add(ok?'good':'bad');if(!ok)bad.push(q.rows[i][0].replace('___',q.rows[i][1]))});
+    box.querySelectorAll('button').forEach(b=>b.disabled=true);return{ok:!bad.length,ans:bad.join(' ')}};
+ },
+ multi(q){
+  const box=$('game'),on=new Set();
+  box.innerHTML=`<p class="gm-hint">Ada ${q.ans.length} jawaban yang benar</p><div class="multi">${q.items.map((t,i)=>tile(t,`data-i="${i}" aria-pressed="false"`)).join('')}</div>`;
+  box.onclick=e=>{const b=e.target.closest('.tile');if(!b||b.disabled)return;const i=+b.dataset.i;if(on.has(i))on.delete(i);else if(on.size<q.ans.length)on.add(i);b.setAttribute('aria-pressed',on.has(i));ready(on.size===q.ans.length)};
+  ready(false);
+  gameCheck=()=>{let ok=true;box.querySelectorAll('.tile').forEach((b,i)=>{b.disabled=true;const y=q.ans.includes(q.items[i]);b.setAttribute('aria-pressed',false);if(y)b.classList.add('good');else if(on.has(i)){b.classList.add('bad')}if(y!==on.has(i))ok=false});
+    return{ok,ans:q.ans.join(', ')}};
+ }};
+$('checkBtn').onclick=()=>{
+  if($('checkBtn').disabled||!gameCheck)return;const q=Q.qs[Q.i],{ok,ans}=gameCheck();gameCheck=null;$('checkBtn').hidden=true;
+  beep(ok);if(q.say)say(q.say);if(!ok)Q.miss.push(`${q.q}: ${ans}`);
+  settle(ok,ok?pick(['Benar! Hebat!','Tepat sekali!','Pintar!','Mantap!']):`Belum tepat. Yang benar: ${ans}`);
+};
 $('qBody').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
 $('answers').addEventListener('click',e=>{
   const b=e.target.closest('.ans');if(!b||b.disabled)return;
@@ -770,7 +900,7 @@ $('answers').addEventListener('click',e=>{
   [...$('answers').children].forEach(x=>{x.disabled=true;if(x.dataset.v===correct)x.classList.add('right')});
   if(!ok)b.classList.add('wrong');
   beep(ok);
-  const fb=$('feedback');let msg;
+  let msg;
   if(q.kind==='m'){
     msg=ok?pick(['Benar! Hebat!','Tepat sekali!','Pintar!','Mantap!']):`Belum tepat. Jawabannya ${q.a}.`+(q.explain?' '+q.explain:'');
     if(!ok)Q.miss.push(q.review?q.review:q.q.includes('= ?')?q.q.replace('= ?','= '+q.a):`${q.q} → ${q.a}`);
@@ -786,29 +916,35 @@ $('answers').addEventListener('click',e=>{
     say(q.say||q.a);
     if(!ok)Q.miss.push(q.review||`${q.q} → ${q.a}`);
   }
+  settle(ok,msg);
+});
+function settle(ok,msg){
+  const q=Q.qs[Q.i],fb=$('feedback');
   fb.textContent=msg;fb.className='feedback '+(ok?'ok':'no');
   if(ok)Q.right++;else{delete R[q.key];try{localStorage.setItem(RKEY,JSON.stringify(R))}catch(e){}} // soal yang salah boleh segera muncul lagi
-  $('nextBtn').hidden=false;$('nextBtn').textContent=Q.i===N-1?'Lihat hasil →':'Lanjut →';$('nextBtn').focus({preventScroll:true});
-});
-$('nextBtn').onclick=()=>{Q.i++;if(Q.i<N)renderQ();else finish()};
+  $('nextBtn').hidden=false;$('nextBtn').textContent=Q.i===Q.n-1?'Lihat hasil →':'Lanjut →';$('nextBtn').focus({preventScroll:true});
+  saveRun(Q.i+1);
+}
+$('nextBtn').onclick=()=>{Q.i++;if(Q.i<Q.n){renderQ();window.scrollTo(0,0)}else finish()};
 $('quitQuiz').onclick=()=>{try{speechSynthesis.cancel()}catch(e){};
   openMenu(lastMenu)};
 $('againBtn').onclick=()=>start(Q.cfg);
 $('unlockBtn').onclick=()=>{try{NATIVE.unlock()}catch(e){}};
 $('parentLink').onclick=()=>{try{NATIVE.openParent()}catch(e){}};
-$('goMix').onclick=()=>{lastMenu='home';start({type:'mix'})};
+$('goMix').onclick=()=>{lastMenu='home';startMission()};
 
 function finish(){
   $('barFill').style.width='100%';
-  const r=Q.right,stars=r>=9?3:r>=7?2:r>=5?1:0,isMix=Q.cfg.type==='mix';
-  const key=isMix?'x:mix':Q.cfg.type==='m'?'m:'+Q.cfg.id:Q.cfg.type==='s'?'s:'+Q.cfg.id:ekey(Q.cfg.id,Q.cfg.mode);
+  const r=Q.right,n=Q.n,stars=r>=n*.9?3:r>=n*.7?2:r>=n*.5?1:0,isMix=Q.cfg.type==='mix';
+  if(isMix)clearRun();
+  const key=isMix?'x:mix':Q.cfg.type==='g'?gkey(Q.cfg.id):Q.cfg.type==='m'?'m:'+Q.cfg.id:Q.cfg.type==='s'?'s:'+Q.cfg.id:ekey(Q.cfg.id,Q.cfg.mode);
   const prev=S.best[key]||0;if(stars>prev){S.best[key]=stars;save()}
   $('totalStars').textContent=totalStars();
   const nm=S.name?`, ${S.name}`:'';
   $('resTitle').textContent=[`Ayo coba lagi${nm}!`,`Lumayan${nm}!`,`Bagus${nm}!`,`Hebat sekali${nm}!`][stars];
   $('resStars').innerHTML=starsRow(stars);
-  $('resScore').textContent=`${r}/${N}`;
-  $('resMsg').textContent=stars>prev&&prev>0?'Rekor baru! Bintangmu bertambah.':stars===3?'Sempurna. Coba latihan lain!':'Benar 9 soal untuk dapat 3 bintang.';
+  $('resScore').textContent=`${r}/${n}`;
+  $('resMsg').textContent=stars>prev&&prev>0?'Rekor baru! Bintangmu bertambah.':stars===3?'Sempurna. Coba latihan lain!':`Benar ${Math.ceil(n*.9)} soal untuk dapat 3 bintang.`;
   if(stars>=2&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const box=document.createElement('div');box.className='confetti';const cols=['#ff5c8a','#ffb800','#22c55e','#3b82f6','#a855f7','#ff7a1a'];
     for(let k=0;k<70;k++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=pick(cols);
@@ -819,16 +955,16 @@ function finish(){
   $('missionMsg').hidden=true;$('unlockBtn').hidden=true;
   if(NATIVE&&CFG){
     const cur=S.cur==='cam'?'Cambridge':'Merdeka';
-    const title=isMix?`Misi campuran (${cur})`:Q.cfg.type==='m'?(mathSet().find(m=>m.id===Q.cfg.id)||{t:'Matematika'}).t:Q.cfg.type==='s'?`${subOf(Q.cfg.id.split(':')[0]).t}: ${topicOf(Q.cfg.id).t}`:'B. Inggris: '+ENG[Q.cfg.id].t;
+    const title=isMix?`Misi campuran (${cur})`:Q.cfg.type==='g'?`${Q.cfg.id==='math'?'Matematika':Q.cfg.id==='eng'?'B. Inggris':subOf(Q.cfg.id).t}: Tarik garis & pilih kata`:Q.cfg.type==='m'?(mathSet().find(m=>m.id===Q.cfg.id)||{t:'Matematika'}).t:Q.cfg.type==='s'?`${subOf(Q.cfg.id.split(':')[0]).t}: ${topicOf(Q.cfg.id).t}`:'B. Inggris: '+ENG[Q.cfg.id].t;
     const msg=$('missionMsg');msg.hidden=false;
     if(isMix){
-      try{NATIVE.reportSet(title,r,N)}catch(e){}
+      try{NATIVE.reportSet(title,r,n)}catch(e){}
       loadCfg();
-      if(r<CFG.minCorrect) msg.textContent=`Untuk misi, butuh minimal ${CFG.minCorrect} benar. Ayo coba sekali lagi!`;
+      if(r<need(n)) msg.textContent=`Untuk misi, butuh minimal ${need(n)} benar. Ayo coba sekali lagi!`;
       else if(CFG.done<CFG.sets) msg.textContent=`Misi ${CFG.done}/${CFG.sets} selesai. Kerjakan ${CFG.sets-CFG.done} misi campuran lagi!`;
       else{msg.textContent=`Misi selesai! Tablet bisa dipakai ${CFG.minutes} menit.`;$('unlockBtn').hidden=false}
     }else{
-      try{if(NATIVE.logSet)NATIVE.logSet(title,r,N)}catch(e){}
+      try{if(NATIVE.logSet)NATIVE.logSet(title,r,n)}catch(e){}
       msg.textContent='Latihan ini untuk berlatih saja. Untuk membuka tablet, kerjakan Misi campuran di halaman awal.';
     }
   }
