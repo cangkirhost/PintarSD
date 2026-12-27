@@ -5,10 +5,13 @@ const X=window.SOALX;
 const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a,pick=a=>a[Math.floor(Math.random()*a.length)];
 const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 const f=v=>String(v).split(/[ (]/)[0];
+/* gambar yang mirip tidak boleh muncul dalam satu soal tarik garis */
+const MIRIP=['🐄 🐃 🐮','🐎 🐴','🐇 🐰','🐓 🐔 🐦','🐳 🐬 🦈','🐜 🐝 🕷️','🐻 🐵 🐒','🐑 🐐','🐯 🦁','🐊 🐍','📕 📚 📓','✏️ 🖊️ 🖍️ 🖌️','📄 ✉️ 📅','🏆 🏅','👨 👦 🤴','👩 👧 👸','🍚 🍛 🍜 🍲','🍵 ☕','🍞 🥪 🍔','🍰 🍩 🍪','🍊 🍑 🍋 🥭','🍎 🍒 🍅','🍐 🥑 🍈 🥝','🧅 🧄','✋ ☝️ 👍 💅 👋','🦵 🦶','👄 👅 🦷','🏃 🚶','🏊 🏄','🏢 🏨 🏦 🏤 🏥 🏫 🏛️ 🏪','⛰️ 🏝️ 🏜️ 🏖️','🏙️ 🌉','⛪ 🕌 🛕'].map(x=>x.split(' '));
+const mirip=(a,b)=>MIRIP.some(g=>g.includes(a)&&g.includes(b));
 /* tarik garis: 4 pasangan; kiri dan kanan tidak boleh ada yang kembar */
 const match=(q,P,strict)=>()=>{const out=[];
   for(const x of sh(typeof P==='function'?P():P)){if(out.length===4)break;
-    if(out.some(o=>o[0]===String(x[0])||(strict?f(o[1])===f(x[1]):o[1]===String(x[1]))))continue;out.push([String(x[0]),String(x[1])])}
+    if(out.some(o=>o[0]===String(x[0])||(strict?f(o[1])===f(x[1]):o[1]===String(x[1]))||mirip(o[1],String(x[1]))))continue;out.push([String(x[0]),String(x[1])])}
   return{g:'match',q,pairs:out,right:sh(out.map(o=>o[1])),key:out.map(o=>o[0]).sort().join()}};
 /* susun kata; huruf besar dan titik menandai awal dan akhir kalimat */
 const orderT=(q,ans,end)=>{let t,k=0;do t=sh(ans);while(t.join()===ans.join()&&k++<20);return{g:'order',q,ans,tiles:t,end:end||'',key:ans.join()}};

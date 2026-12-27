@@ -159,6 +159,7 @@ input[type=text]:focus{border-color:var(--c5);outline:none}
 .mt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible}
 .mt .col{display:grid;grid-auto-rows:1fr;gap:12px}
 .mt .tile{touch-action:none;width:100%;min-height:64px;padding:6px 10px;font-size:1.05rem;line-height:1.2;overflow-wrap:anywhere}
+.mt .tile[data-side=l].good::after{content:' ✓'}.mt .tile[data-side=l].bad::after{content:' ✗'}
 .mt .tile.emo{font-size:2.1rem;line-height:1}
 .mt .tile.sel{outline:4px solid var(--c2);outline-offset:1px}
 .tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
@@ -838,29 +839,29 @@ const isEmo=s=>!/[\p{L}\p{N}]/u.test(s);
 const tile=(t,attr)=>`<button class="tile" ${attr}>${esc(t)}</button>`;
 const GAME_UI={
  match(q){
-  const box=$('game'),L=q.pairs.map(p=>p[0]),Rr=q.right,links={},COL=['--c1','--c4','--c3','--c5'];let sel=null,drag=null,done=false;
+  const box=$('game'),L=q.pairs.map(p=>p[0]),Rr=q.right,links={},COL=['--c1','--c4','--c3','--c5'];let sel=null,drag=null,pid=null,done=false; // pid: hanya jari yang memulai garis yang dihitung
   const col=(a,s)=>`<div class="col">${a.map((t,i)=>`<button class="tile${isEmo(t)?' emo':''}" data-side="${s}" data-i="${i}">${esc(t)}</button>`).join('')}</div>`;
   box.innerHTML=`<p class="gm-hint">Geser jari dari kiri ke kanan</p><div class="mt"><svg aria-hidden="true"></svg>${col(L,'l')}${col(Rr,'r')}</div>`;
   const mt=box.querySelector('.mt'),svg=mt.querySelector('svg'),el=(s,i)=>mt.querySelector(`[data-side=${s}][data-i="${i}"]`);
   const at=e=>{const b=mt.getBoundingClientRect(),r=e.getBoundingClientRect();return[(e.dataset.side==='l'?r.right:r.left)-b.left,r.top+r.height/2-b.top]};
   const line=(a,b,c,x='')=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="7" stroke-linecap="round" ${x}/>`;
   const draw=pt=>{let h='';
-    for(const l in links){const ok=Rr[links[l]]===q.pairs[l][1];h+=line(at(el('l',l)),at(el('r',links[l])),done?(ok?'var(--good)':'var(--bad)'):`var(${COL[l]})`,done&&!ok?'stroke-dasharray="3 12"':'');
-      if(done&&!ok)h+=line(at(el('l',l)),at(el('r',Rr.indexOf(q.pairs[l][1]))),'var(--good)')}
+    for(const l in links){const ok=Rr[links[l]]===q.pairs[l][1];h+=line(at(el('l',l)),at(el('r',links[l])),done?(ok?'var(--good)':'var(--bad)'):`var(${COL[l]})`)}
     if(pt&&drag)h+=line(at(drag),pt,'var(--c2)');svg.innerHTML=h};
   const link=(a,b)=>{const l=a.dataset.side==='l'?a:b,r=l===a?b:a;for(const k in links)if(links[k]===+r.dataset.i)delete links[k];links[l.dataset.i]=+r.dataset.i;setSel(null);ready(Object.keys(links).length===L.length)};
   const setSel=e=>{if(sel)sel.classList.remove('sel');sel=e;if(e)e.classList.add('sel')};
   const tap=e=>{if(sel&&sel.dataset.side!==e.dataset.side)link(sel,e);else setSel(sel===e?null:e);draw()};
-  mt.onpointerdown=e=>{const t=e.target.closest('.tile');if(!t||done||drag)return;drag=t;try{t.setPointerCapture(e.pointerId)}catch(x){}};
-  mt.onpointermove=e=>{if(!drag)return;const b=mt.getBoundingClientRect();draw([e.clientX-b.left,e.clientY-b.top])};
-  mt.onpointerup=e=>{if(!drag)return;const a=drag;drag=null;const u=document.elementFromPoint(e.clientX,e.clientY),t=u&&u.closest('.mt .tile');
+  mt.onpointerdown=e=>{const t=e.target.closest('.tile');if(!t||done||drag)return;drag=t;pid=e.pointerId;try{t.setPointerCapture(e.pointerId)}catch(x){}};
+  mt.onpointermove=e=>{if(!drag||e.pointerId!==pid)return;const b=mt.getBoundingClientRect();draw([e.clientX-b.left,e.clientY-b.top])};
+  mt.onpointerup=e=>{if(!drag||e.pointerId!==pid)return;const a=drag;drag=null;const u=document.elementFromPoint(e.clientX,e.clientY),t=u&&u.closest('.mt .tile');
     if(t&&t!==a&&t.dataset.side!==a.dataset.side)link(a,t);else if(t===a)tap(a);draw()};
-  mt.onpointercancel=()=>{drag=null;draw()};
+  mt.onpointercancel=e=>{if(e.pointerId!==pid)return;drag=null;draw()};
   mt.onclick=e=>{const t=e.target.closest('.tile');if(t&&!done&&e.detail===0)tap(t)}; // keyboard
   window.onresize=()=>{if(mt.isConnected)draw()};
   ready(false);
   gameCheck=()=>{done=true;setSel(null);draw();mt.querySelectorAll('.tile').forEach(b=>b.disabled=true);
-    const bad=q.pairs.filter((p,l)=>Rr[links[l]]!==p[1]);return{ok:!bad.length,ans:bad.map(p=>`${p[0]} → ${p[1]}`).join('; ')}};
+    const bad=q.pairs.filter((p,l)=>{const no=Rr[links[l]]!==p[1];[el('l',l),el('r',links[l])].forEach(t=>t.classList.add(no?'bad':'good'));return no});
+    return{ok:!bad.length,pre:`${L.length-bad.length} dari ${L.length} garis benar. Garis merah seharusnya: `,ans:bad.map(p=>`${p[0]} → ${p[1]}`).join('; ')}};
  },
  order(q){
   const box=$('game'),put=[];
@@ -888,9 +889,9 @@ const GAME_UI={
     return{ok,ans:q.ans.join(', ')}};
  }};
 $('checkBtn').onclick=()=>{
-  if($('checkBtn').disabled||!gameCheck)return;const q=Q.qs[Q.i],{ok,ans}=gameCheck();gameCheck=null;$('checkBtn').hidden=true;
+  if($('checkBtn').disabled||!gameCheck)return;const q=Q.qs[Q.i],{ok,ans,pre}=gameCheck();gameCheck=null;$('checkBtn').hidden=true;
   beep(ok);if(q.say)say(q.say);if(!ok)Q.miss.push(`${q.q}: ${ans}`);
-  settle(ok,ok?pick(['Benar! Hebat!','Tepat sekali!','Pintar!','Mantap!']):`Belum tepat. Yang benar: ${ans}`);
+  settle(ok,ok?pick(['Benar! Hebat!','Tepat sekali!','Pintar!','Mantap!']):(pre||'Belum tepat. Yang benar: ')+ans);
 };
 $('qBody').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
 $('answers').addEventListener('click',e=>{
